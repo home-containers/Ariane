@@ -796,8 +796,15 @@ public class MediaCodecHelper {
         // buffering frames.
         if (decoderSupportsAndroidRLowLatency(decoderInfo, "video/hevc") ||
                 decoderSupportsKnownVendorLowLatencyOption(decoderInfo.getName())) {
-            LimeLog.info("Enabling HEVC RFI based on low latency option support");
-            return true;
+            // Amlogic HEVC decoders (e.g. S905X5M) corrupt their internal state
+            // when RFI is used after packet loss, producing artifacts and full
+            // decoder output hangs while audio continues. See
+            // moonlight-stream/moonlight-android#1546 (PR #1565).
+            if (!isDecoderInList(amlogicDecoderPrefixes, decoderInfo.getName())) {
+                LimeLog.info("Enabling HEVC RFI based on low latency option support");
+                return true;
+            }
+            LimeLog.info("Not enabling HEVC RFI on Amlogic decoder: " + decoderInfo.getName());
         }
 
         return isDecoderInList(refFrameInvalidationHevcPrefixes, decoderInfo.getName());
@@ -807,8 +814,14 @@ public class MediaCodecHelper {
         // We'll use the same heuristics as HEVC for now
         if (decoderSupportsAndroidRLowLatency(decoderInfo, "video/av01") ||
                 decoderSupportsKnownVendorLowLatencyOption(decoderInfo.getName())) {
-            LimeLog.info("Enabling AV1 RFI based on low latency option support");
-            return true;
+            // Same Amlogic caution as HEVC RFI: no confirmed-working case on
+            // this decoder family, and packet-loss recovery via RFI is the
+            // suspected hang trigger.
+            if (!isDecoderInList(amlogicDecoderPrefixes, decoderInfo.getName())) {
+                LimeLog.info("Enabling AV1 RFI based on low latency option support");
+                return true;
+            }
+            LimeLog.info("Not enabling AV1 RFI on Amlogic decoder: " + decoderInfo.getName());
         }
 
         return false;
