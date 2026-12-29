@@ -545,7 +545,12 @@ public class MediaCodecHelper {
             safeSet(videoFormat, "vendor.nvidia.disable-output-reorder", 1);
             setNewOption = true;
         }
-        if (tryNumber < 1) {
+        // Amlogic (e.g. S905X5M) hardware decoders render HEVC as a slideshow
+        // when the standard KEY_LOW_LATENCY flag is set, even though configure()
+        // succeeds. Skip it for Amlogic decoders and let the vendor-specific
+        // options below (vdec-lowlatency / vendor.low-latency.enable) be tried
+        // instead. See moonlight-stream/moonlight-android#1504.
+        if (tryNumber < 1 && !isDecoderInList(amlogicDecoderPrefixes, decoderInfo.getName())) {
             // Official Android 11+ low latency option (KEY_LOW_LATENCY).
             videoFormat.setInteger("low-latency", 1);
             setNewOption = true;
